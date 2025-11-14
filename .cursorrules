@@ -1,0 +1,95 @@
+# Cursor Rules – Achilles MCP Gateway
+
+## Scope
+
+These rules apply when working in this repository, which implements the **Achilles MCP Gateway**.
+The gateway is a stateless FastAPI service that exposes MCP-friendly endpoints and forwards them to the Achilles core API.
+
+The public HTTP API exposed by this service lives under:
+
+- `/api/achilles/v1/mcp/*`
+
+and is designed for use by IDEs, agents, and MCP clients.
+
+---
+
+## Core Principles
+
+- **Do not talk directly to the Achilles core DB or internals** from this service.
+  - All calls to Achilles must go via the `AchillesClient` in `app/clients/achilles.py`.
+- **Keep the gateway stateless**.
+  - No SQLAlchemy, no migrations, no persistent storage.
+  - State lives in Achilles core, not here.
+- **Maintain schema symmetry**.
+  - MCP request/response bodies are defined in `app/models/mcp.py` and must stay aligned with the Achilles core API contracts.
+  - If you change these models, also update tests and any MCP tool schemas.
+- **Batch signals whenever possible**.
+  - Prefer `POST /signals/events/batch` over per-event calls.
+  - Gateway handlers should accept a batch and pass it through directly to Achilles.
+
+---
+
+## File & Module Conventions
+
+- **FastAPI app entrypoint**: `app/main.py`
+  - `create_app()` must register the MCP routes under `/api/achilles/v1/mcp`.
+- **Pydantic transport models**: `app/models/mcp.py`
+  - Contains enums (`EventType`, `SourceType`, `AttributionSource`, etc.) and all MCP-facing schemas.
+- **Achilles HTTP client**: `app/clients/achilles.py`
+  - All outbound HTTP to Achilles core must go through this client.
+  - Do not re-implement ad hoc `httpx` calls in routes.
+- **Routes**: `app/routes/mcp.py`
+  - Each route should be thin:
+    - validate request via Pydantic
+    - call `AchillesClient`
+    - return the validated response
+
+---
+
+## When Using MCP Tools (Agents / IDE)
+
+When writing code that interacts with this gateway from agents or tools:
+
+- Always:
+  - **Resolve project** with `POST /api/achilles/v1/mcp/projects/resolve` before starting a session.
+  - **Resolve or create session** with:
+    - `POST /api/achilles/v1/mcp/sessions/resolve`, then
+    - `POST /api/achilles/v1/mcp/sessions` if needed.
+  - **Batch signals** via `POST /api/achilles/v1/mcp/signals/events/batch`.
+- Always attach:
+  - `session_id` for every event.
+  - `event_type`, `source_type`, and `client_timestamp`.
+  - `attribution_source="mcp_cursor"` for Cursor integrations.
+- Use `POST /api/achilles/v1/mcp/signals/insights` to fetch **Insights** for display in the IDE.
+
+---
+
+## Testing Rules
+
+- All new routes in `app/routes/mcp.py` must have tests in `tests/`:
+  - Use `httpx.AsyncClient(app=app, base_url="http://test")` for local testing.
+  - Mock Achilles core using `respx` or an equivalent HTTP mocking library.
+- Do not hit real Achilles endpoints in unit tests.
+  - Tests must be deterministic and offline.
+
+---
+
+## Error Handling & Logging
+
+- Map errors from Achilles core into structured HTTP errors for MCP clients.
+- Include enough context in logs to trace:
+  - MCP request → outbound Achilles request → Achilles response → MCP response.
+- In case of partial failures in batch ingests:
+  - Return a mixed `results`/`failed` payload, do not throw away good events.
+
+---
+
+## Performance & Reliability
+
+- The gateway must:
+  - Be safe to horizontally scale (no local state).
+  - Be resilient to Achilles core outages:
+    - Surface clear errors to the caller.
+    - Do not silently drop signals.
+- Avoid adding heavy dependencies; the service should stay lightweight:
+  - FastAPI, httpx, Pydantic, logging, and small utilities are fine.

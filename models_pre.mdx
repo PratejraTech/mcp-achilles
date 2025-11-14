@@ -1,0 +1,260 @@
+✅ 1. Shared Enums (Canonical)
+from enum import Enum
+
+class EventType(str, Enum):
+    EDIT = "edit"
+    SAVE = "save"
+    AGENT_ACTION = "agent_action"
+    TEST_RESULT = "test_result"
+    BUILD_OUTPUT = "build_output"
+    GIT_COMMIT = "git_commit"
+    NOTE = "note"
+    IDE_EVENT = "ide_event"
+    OTHER = "other"
+
+
+class SourceType(str, Enum):
+    HUMAN = "human"
+    AGENT = "agent"
+    SYSTEM = "system"
+    CI = "ci"
+    IDE = "ide"
+
+
+class AttributionSource(str, Enum):
+    MCP_CURSOR = "mcp_cursor"
+    CLI = "cli"
+    CI_ADAPTER = "ci_adapter"
+    OTHER = "other"
+
+
+class SessionStatus(str, Enum):
+    ACTIVE = "active"
+    COMPLETED = "completed"
+    ABANDONED = "abandoned"
+    FAILED = "failed"
+
+
+class InsightSeverity(str, Enum):
+    INFO = "info"
+    WARNING = "warning"
+    CRITICAL = "critical"
+
+
+class InsightCategory(str, Enum):
+    ERROR_DENSITY = "error_density"
+    AGENT_REGRESSION = "agent_regression"
+    CHURN = "churn"
+    LOOP = "loop"
+    META = "meta"
+    OTHER = "other"
+
+✅ 2. MCP → Achilles: Session Models
+
+Used by:
+
+AchillesStartSession
+
+AchillesEndSession
+
+AchillesResolveSession
+
+2.1 SessionCreateRequest
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+
+class SessionCreateRequest(BaseModel):
+    external_session_key: str
+    user_id: str
+    workspace_id: str
+    project_id: Optional[str] = None
+    start_time: str  # ISO timestamp
+    tags: Optional[List[str]] = None
+    config_snapshot: Optional[Dict[str, Any]] = None
+
+2.2 SessionUpdateRequest
+class SessionUpdateRequest(BaseModel):
+    status: SessionStatus
+    end_time: str  # ISO timestamp
+    tags: Optional[List[str]] = None
+    config_snapshot: Optional[Dict[str, Any]] = None
+
+2.3 SessionResolveRequest + Response
+class SessionResolveRequest(BaseModel):
+    external_session_key: str
+    workspace_id: Optional[str] = None
+    user_id: Optional[str] = None
+
+
+class Session(BaseModel):
+    id: str
+    external_session_key: Optional[str]
+    user_id: str
+    workspace_id: Optional[str]
+    start_time: str
+    end_time: Optional[str]
+    status: SessionStatus
+    event_count: int
+    agent_activity_score: int
+    human_activity_score: int
+    error_density: Optional[float]
+    milestone_breakdown: Optional[Dict[str, int]]
+    tags: Optional[List[str]]
+    config_snapshot: Optional[Dict[str, Any]]
+    created_at: str
+    updated_at: str
+
+
+class SessionResolveResponse(BaseModel):
+    session: Optional[Session]
+    created: bool
+
+✅ 3. Project Resolution Models
+
+Used in AchillesResolveProject.
+
+class ProjectResolveRequest(BaseModel):
+    workspace_id: str
+    workspace_root: str
+    vcs_remote_url: Optional[str] = None
+    labels: Optional[List[str]] = None
+    create_if_missing: bool = True
+
+
+class ProjectResolveResponse(BaseModel):
+    project_id: str
+    created: bool
+    canonical_name: Optional[str] = None
+    tags: Optional[List[str]] = None
+
+✅ 4. Event / Signal Models
+
+Used in AchillesSendSignalsBatch.
+
+4.1 EventIngest
+
+This matches your Achilles Event model, but in write form, excluding server-owned fields.
+
+from pydantic import BaseModel, Field, ConfigDict
+
+class EventIngest(BaseModel):
+    session_id: str
+    event_type: EventType
+    source_type: SourceType
+    source_name: Optional[str] = None
+
+    agent_metadata: Optional[Dict[str, Any]] = None
+    file_path: Optional[str] = None
+    project_root: Optional[str] = None
+    language: Optional[str] = None
+
+    payload: Optional[Dict[str, Any]] = None
+    raw_message: Optional[str] = None
+
+    attribution_source: AttributionSource = AttributionSource.MCP_CURSOR
+    attribution_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+
+    client_timestamp: str  # ISO timestamp
+
+    event_hash: Optional[str] = None
+
+    metadata_: Optional[Dict[str, Any]] = Field(default=None, alias="metadata_")
+
+    model_config = ConfigDict(populate_by_name=True)
+
+4.2 EventBatchRequest / Response
+class EventBatchRequest(BaseModel):
+    events: List[EventIngest]
+
+
+class EventBatchResult(BaseModel):
+    index: int
+    id: Optional[str] = None
+    status: str
+
+
+class EventBatchFailed(BaseModel):
+    index: int
+    error_code: str
+    message: str
+    details: Optional[Dict[str, Any]] = None
+
+
+class EventBatchResponse(BaseModel):
+    results: List[EventBatchResult]
+    failed: List[EventBatchFailed]
+
+✅ 5. Session Snapshot Models
+
+Used in:
+AchillesSnapshotSessionState
+
+class SnapshotSessionStateRequest(BaseModel):
+    session_id: str
+    snapshot_type: str
+    payload: Dict[str, Any]
+
+
+class SnapshotSessionStateResponse(BaseModel):
+    snapshot_id: str
+    created_at: str
+
+✅ 6. Insight Models (Read)
+
+Used by AchillesGetInsights.
+
+class Insight(BaseModel):
+    id: str
+    session_id: str
+    agent_id: Optional[str] = None
+    severity: InsightSeverity
+    category: InsightCategory
+    title: str
+    message: str
+    payload: Optional[Dict[str, Any]] = None
+    created_at: str
+
+
+class InsightsQuery(BaseModel):
+    session_id: str
+    since: Optional[str] = None
+    limit: Optional[int] = Field(default=50, ge=1, le=200)
+
+✅ 7. MCP Health Model
+class HealthResponse(BaseModel):
+    status: str
+    uptime_seconds: float
+    accepting_signals: bool
+    last_ingest_error_at: Optional[str] = None
+
+🔥 8. Optional (Future) Pydantic Models
+
+I can provide these next if you want:
+
+AgentPerformanceCreate
+
+EventCorrelationCreate
+
+ErrorClusterPush
+
+MilestoneEvent
+
+/mcp/handshake request/response
+
+/mcp/register or capability-negotiation models
+
+Full Achilles internal models vs API surface models mapping
+
+⭐ Summary
+
+You now have the complete, Pydantic-typed transport layer for the Achilles Integration MCP:
+
+Fully typed
+
+Aligned with your backend schemas
+
+MCP-safe (transport-only, no server fields)
+
+Cursor/IDE-ready
+
+Ready for FastAPI / Starlette or a LangChain MCP server

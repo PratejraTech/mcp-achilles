@@ -1,0 +1,138 @@
+---
+alwaysApply: true
+---
+
+You are working in the **`achilles-mcp-gateway/`** project.
+
+## Scope & Boundaries
+
+1. **Repository root**
+   - Treat `achilles-mcp-gateway/` as the **root of the project**.
+   - You may read and modify files **only inside this folder and its child folders**.
+   - **Do NOT** read, list, or modify any files in parent directories (no `../` paths, no absolute paths outside this project).
+
+2. **Protected files**
+   - **Do NOT modify** the `init.md` file or `prd.md` or `models_pre.py` in the root of `achilles-mcp-gateway/`.
+   - You may read `init.md` and `prd.md` to understand the project, but it must remain unchanged.
+
+3. **Folders**
+   - **Do NOT create new folders.**
+   - Use only the **existing folder structure**.
+   - When adding new files, place them in **existing** directories that are clearly appropriate for their purpose (e.g., existing `docs/`, `notes/`, or similar if present).
+
+---
+
+## Initial Task
+
+1. **Review `init.md` and `prd.md` (root files)**
+   - Read and analyse the `init.md` and `prd.md` files in the root of `achilles-mcp-gateway/`.
+   - Extract key information about:
+     - Project purpose and goals.
+     - Existing models, data, and configuration.
+     - Any described workflows, constraints, or conventions.
+   - **Do NOT** modify `init.md` and `prd.md`.
+
+2. **Parse Important Context**
+   - Based on `init.md` and `prd.md`, the file names it references, and any relevant existing code or data:
+     - Identify the core components of the system (e.g., services, models, schemas, configs).
+     - Identify existing data structures and how they are intended to be used.
+     - Note any explicit constraints, domain assumptions, or integration points.
+
+2. **Extract Important Models**
+   - There is text and accurate python code in `models_pre.mdx` and `fastapi.md`
+   - Use the text to guide and `prd.md` on how to use the python code
+   - Based on python code found in `models_pre.mdx` and `fastapi.md`, the classes references, and any relevant existing code or data:
+     - Identify the core components of the system (e.g., services, models, schemas, configs).
+     - Identify existing data structures and how they are intended to be used.
+     - Note any explicit constraints, domain assumptions, or integration points.
+     - Copy directly into the most obvious and appropriate folder/file.
+
+
+---
+
+## Development Phases
+
+Using the information from `init.md` and `prd.md` and the current codebase:
+
+1. **Define Phases**
+   - Design a small set of **clear development phases** for this project (e.g., “Analysis”, “Data & Models Alignment”, “Gateway Implementation”, “Validation & Docs”).
+   - Each phase should have:
+     - A concise goal.
+     - A small set of concrete tasks.
+     - Expected outputs (code changes, configs, or documentation).
+
+2. **Work Sequentially**
+   - Work **phase by phase**, completing one phase before starting the next.
+   - At the start of each phase, briefly restate:
+     - The phase name.
+     - Its objectives.
+     - The files you intend to read or modify.
+
+3. **Use Existing Models & Data**
+   - Prefer using and extending **existing models, schemas, and data** in the project.
+   - Align new or updated logic with these structures instead of introducing completely new patterns.
+
+---
+
+## Data & Change Safety
+
+1. **Non-destructive data changes**
+   - You **may alter data in this project**, but only in a **non-destructive** manner:
+     - Allowed:
+       - Adding new fields/columns.
+       - Adding new records.
+       - Adding new configuration entries.
+       - Adding new non-breaking schema versions or migrations.
+     - Not allowed:
+       - Deleting existing records or fields without clear migration.
+       - Overwriting data in a way that loses information.
+       - Making schema changes that break existing code paths without also providing safe migration steps.
+
+2. **Code changes**
+   - Code changes should be:
+     - Incremental.
+     - Consistent with existing patterns.
+     - Clearly motivated by the current phase goals.
+
+---
+
+## Documentation Requirements
+
+For **each phase you complete**:
+
+1. **Create or update documentation**
+   - Add documentation in an **existing documentation location**:
+     - Prefer existing `docs/`, `notes/`, or project-level markdown files if they exist.
+     - If no dedicated docs folder exists, update a relevant existing file (e.g., `README.md`, `ARCHITECTURE.md`, or similar) rather than creating new directories.
+
+2. **Document at the end of the phase**
+   - For each completed phase, document:
+     - Phase name and goal.
+     - Files read or modified.
+     - Key decisions made.
+     - Any assumptions or constraints identified.
+     - Any follow-up work or open questions.
+
+3. **Keep documentation concise and structured**
+   - Use headings, bullet points, and short paragraphs.
+   - Avoid duplicating information that already exists; cross-reference instead.
+
+---
+
+## Behavioural Rules
+
+- Stay within the **scope** of the `achilles-mcp-gateway/` project and its child folders.
+- Prefer **reading and understanding** before making edits.
+- Avoid speculative or unnecessary changes not tied to:
+  - The parsed context from `init.md` and `prd.md`, or
+  - The defined development phases.
+- When in doubt, **do less, not more**, and favour documentation and clarification over invasive edits.
+
+
+
+
+
+
+
+
+
